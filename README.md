@@ -1,6 +1,6 @@
 # Tecnologias-em-TI-grupo11
 
-# [Smart News Digest AI]
+# [Smart News]
 
 ## Sobre o Projeto
 **Projeto:** [Resumo de Notícias 📰]
