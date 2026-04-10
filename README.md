@@ -14,4 +14,8 @@
 | [Fabricio Oliveira] | [@oliveirafabriciop] |
 
 ## Arquitetura
-> *A ser preenchido na Aula 6*
+
+```mermaid
+flowchart LR
+A[FrontEnd] --> B[N8N]
+B --> C[API do SSR / Reddit] --> D[Gemini AI] --> A[FrontEnd]
