@@ -1,5 +1,3 @@
-# Tecnologias-em-TI-grupo11
-
 # [Smart News]
 
 ## Sobre o Projeto
