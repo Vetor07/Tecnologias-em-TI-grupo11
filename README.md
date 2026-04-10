@@ -1,10 +1,10 @@
 # Tecnologias-em-TI-grupo11
 
-# [Nome do Projeto]
+# [Smart News Digest AI]
 
 ## Sobre o Projeto
-**Projeto:** [nome do projeto da lista]
-**Problema que resolve:** [uma frase descrevendo o problema]
+**Projeto:** [Resumo de Notícias 📰]
+**Problema que resolve:** [Dificuldade de acompanhar notícias relevantes em meio ao grande volume de informações disponíveis diariamente.]
 
 ## Integrantes
 | Nome | GitHub |
