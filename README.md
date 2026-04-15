@@ -1,5 +1,3 @@
-# Tecnologias-em-TI-grupo11
-
 # [Smart News]
 
 ## Sobre o Projeto
@@ -14,4 +12,30 @@
 | [Fabricio Oliveira] | [@oliveirafabriciop] |
 
 ## Arquitetura
-> *A ser preenchido na Aula 6*
+
+```mermaid
+flowchart LR
+    %% Usuário final
+    U[ Usuário] --> FE
+
+    %% Camada de apresentação
+    subgraph CLIENTE[👤 Camada de Apresentação]
+        FE[💻 Front-end]
+    end
+
+    %% Orquestração
+    subgraph ORQUESTRA[⚙️ Camada de Orquestração]
+        N8N[⚙️ N8N]
+    end
+
+    %% Integrações externas
+    subgraph BACKEND[🧩 Camada de Integração]
+        API[🌐 API SSR / Reddit]
+        GEM[🧠 Gemini AI]
+    end
+
+    %% Fluxo principal
+    FE -- HTTP / Webhook --> N8N
+    N8N -- REST API --> API
+    API -- Prompt / Dados --> GEM
+    GEM -- Resposta --> FE
