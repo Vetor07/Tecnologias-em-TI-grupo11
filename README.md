@@ -41,5 +41,4 @@ flowchart LR
     N8N -- REST API --> API
     API -- Prompt / Dados --> GEM
     GEM -- Resposta --> FE
->>>>>>> 86a5faa8b011db931da0a66e933f3243824da9d5
 ```
