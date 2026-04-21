@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
@@ -34,3 +35,46 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+=======
+# [Smart News]
+
+## Sobre o Projeto
+**Projeto:** [Resumo de Notícias 📰]
+**Problema que resolve:** [Dificuldade de acompanhar notícias relevantes em meio ao grande volume de informações disponíveis diariamente.]
+
+## Integrantes
+| Nome | GitHub |
+|------|--------|
+| [Samuel Bueno] | [@Buenosamu] |
+| [Vitor Cortelacci] | [@Vitor07] |
+| [Fabricio Oliveira] | [@oliveirafabriciop] |
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    %% Usuário final
+    U[ Usuário] --> FE
+
+    %% Camada de apresentação
+    subgraph CLIENTE[👤 Camada de Apresentação]
+        FE[💻 Front-end]
+    end
+
+    %% Orquestração
+    subgraph ORQUESTRA[⚙️ Camada de Orquestração]
+        N8N[⚙️ N8N]
+    end
+
+    %% Integrações externas
+    subgraph BACKEND[🧩 Camada de Integração]
+        API[🌐 API SSR / Reddit]
+        GEM[🧠 Gemini AI]
+    end
+
+    %% Fluxo principal
+    FE -- HTTP / Webhook --> N8N
+    N8N -- REST API --> API
+    API -- Prompt / Dados --> GEM
+    GEM -- Resposta --> FE
+>>>>>>> 86a5faa8b011db931da0a66e933f3243824da9d5
