@@ -1,0 +1,10 @@
+node_modules
+.git
+.gitignore
+Dockerfile
+docker-compose.yml
+n8n_data
+npm-debug.log
+dist
+build
+.env

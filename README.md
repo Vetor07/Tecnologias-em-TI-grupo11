@@ -1,14 +1,16 @@
 # [Smart News]
 
 ## Sobre o Projeto
+
 **Projeto:** [Resumo de Notícias 📰]
 **Problema que resolve:** [Dificuldade de acompanhar notícias relevantes em meio ao grande volume de informações disponíveis diariamente.]
 
 ## Integrantes
-| Nome | GitHub |
-|------|--------|
-| [Samuel Bueno] | [@Buenosamu] |
-| [Vitor Cortelacci] | [@Vitor07] |
+
+| Nome                | GitHub               |
+| ------------------- | -------------------- |
+| [Samuel Bueno]      | [@Buenosamu]         |
+| [Vitor Cortelacci]  | [@Vitor07]           |
 | [Fabricio Oliveira] | [@oliveirafabriciop] |
 
 ## Arquitetura
@@ -39,3 +41,4 @@ flowchart LR
     N8N -- REST API --> API
     API -- Prompt / Dados --> GEM
     GEM -- Resposta --> FE
+```
