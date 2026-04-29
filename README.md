@@ -3,6 +3,7 @@
 ## Sobre o Projeto
 
 **Projeto:** [Resumo de Notícias 📰]
+
 **Problema que resolve:** [Dificuldade de acompanhar notícias relevantes em meio ao grande volume de informações disponíveis diariamente.]
 
 ## Integrantes
@@ -42,3 +43,12 @@ flowchart LR
     API -- Prompt / Dados --> GEM
     GEM -- Resposta --> FE
 ```
+## Como funciona
+
+   Entrada: O usuario informa suas preferencias sobre noticias.
+   
+   
+   Processamento: O sistema verifica as preferencias do usuario e busta sobre noticias relacionasdas com o que foi informado,que depois de encontradas são resumidas para serem usadas como respostas.
+  
+   
+   Saída: O usuario recebe como resposta noticias gerais resumidas sobre oque foi escolido como preferencia.
