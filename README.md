@@ -33,7 +33,7 @@ flowchart LR
 
     %% Integrações externas
     subgraph BACKEND[🧩 Camada de Integração]
-        API[🌐 API SSR / Reddit]
+        API[🌐 API SSR / gnews.io]
         GEM[🧠 Gemini AI]
     end
 
