@@ -1,0 +1,110 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Tema",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "tema"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "85f82d54-ad99-4914-860d-19b4242522b8",
+      "name": "On form submission",
+      "webhookId": "50cecaba-c3c8-4fb0-9e1a-fd2a35f64c53"
+    },
+    {
+      "parameters": {
+        "url": "=https://gnews.io/api/v4/search?q={{$json.tema}}&lang=pt&max=3&apikey=05fe679f0ba79b9e65e7bf7e1fa21373",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        176,
+        0
+      ],
+      "id": "3e406626-5c3c-455d-b5d5-1a1d664eedc1",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f2994c08-41b3-44f3-a0c9-00ec595476e2",
+              "leftValue": "={{$json[\"totalArticles\"]}}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        384,
+        0
+      ],
+      "id": "bc1fe2e4-308c-48f6-aef6-0c334f4c76cd",
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e06af54e-d1a1-459b-b75b-2d7ac585bdf2",
+  "meta": {
+    "instanceId": "cdc5d02e29aac9221ddb79c81de76bedc77ba62c7c1030d706a5da5fbde3fe06"
+  },
+  "id": "mT0oxTPclzaV27nE",
+  "tags": []
+}
