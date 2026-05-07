@@ -1,0 +1,2 @@
+{"__type":"$$EventMessageAudit","id":"3c868885-8e4f-4067-adc6-1e4712f17c7a","ts":"2026-05-07T16:03:56.429+00:00","eventName":"n8n.audit.user.login.success","message":"n8n.audit.user.login.success","payload":{"userId":"e6afee1a-22cd-4823-9fae-ddbfce2935c8","_email":"samuelbueno467@gmail.com","_firstName":"Samuel","_lastName":"Bueno","globalRole":"global:owner","authenticationMethod":"email"}}
+{"__type":"$$EventMessageConfirm","confirm":"3c868885-8e4f-4067-adc6-1e4712f17c7a","ts":"2026-05-07T16:03:56.579+00:00","source":{"id":"0","name":"eventBus"}}
