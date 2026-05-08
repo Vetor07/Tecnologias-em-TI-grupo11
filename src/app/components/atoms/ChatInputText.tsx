@@ -86,7 +86,7 @@ type Props = {
   disabled?: boolean;
   shade?: "primary" | "error";
 
-  /** dispara ao clicar no botão (ou Enter, se você quiser ligar depois) */
+  /** dispara ao clicar no botão (ou Enter) */
   onSend?: (text: string) => void;
 
   /** se true, desabilita o botão quando value está vazio */
@@ -124,6 +124,16 @@ export default function ChatInputText({
     !onSend ||
     (disableSendWhenEmpty && currentValue.trim().length === 0);
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter") return;
+
+    // evita submit de form e comportamentos padrão
+    e.preventDefault();
+
+    if (sendDisabled) return;
+    handleSend();
+  };
+
   return (
     <div className={chatInputStyle({ shade, disabled })}>
       <input
@@ -131,6 +141,7 @@ export default function ChatInputText({
         placeholder={placeholder}
         value={currentValue}
         onChange={handleChange}
+        onKeyDown={handleKeyDown}
         disabled={disabled}
         type="text"
       />

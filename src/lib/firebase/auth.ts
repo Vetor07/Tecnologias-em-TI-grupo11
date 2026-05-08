@@ -34,3 +34,5 @@ export async function loginWithEmail(email: string, password: string) {
 export async function logout() {
   await signOut(auth);
 }
+
+export { auth };

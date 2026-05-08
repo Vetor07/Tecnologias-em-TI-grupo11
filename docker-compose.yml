@@ -7,10 +7,12 @@ services:
     environment:
       - NODE_ENV=development
       - NEXT_DISABLE_TURBOPACK=1
+      - NEXT_PUBLIC_N8N_WEBHOOK_URL=http://localhost:5678/webhook/smartnews-summarize
+      - NEXT_PUBLIC_N8N_BASIC_AUTH_USER=admin
+      - NEXT_PUBLIC_N8N_BASIC_AUTH_PASSWORD=admin123
     volumes:
       - .:/app
       - /app/node_modules
-      - /app/.next
     command: sh -c "test -d node_modules || npm install && npm run dev"
     depends_on:
       - n8n
@@ -25,6 +27,11 @@ services:
       - N8N_BASIC_AUTH_USER=admin
       - N8N_BASIC_AUTH_PASSWORD=admin123
       - N8N_PORT=5678
+      - N8N_HOST=localhost
+      - N8N_PROTOCOL=http
       - WEBHOOK_URL=http://localhost:5678
+      - N8N_CORS_ALLOW_ORIGIN=http://localhost:3000
+      - N8N_CORS_ALLOW_METHODS=GET,POST,PUT,PATCH,DELETE,OPTIONS
+      - N8N_CORS_ALLOW_HEADERS=content-type,authorization
     volumes:
       - ./n8n_data:/home/node/.n8n

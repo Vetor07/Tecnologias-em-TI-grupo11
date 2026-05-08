@@ -8,11 +8,17 @@ import { ChatSidebarItem } from "../molecules/ChatSidebarItem";
 import { NewChatCard } from "../molecules/NewCards";
 import { ConfirmDialog } from "../molecules/ConfirmDialog";
 
-type RecentChat = {
-  id: string;
-  title: string;
-  subtitle?: string;
-};
+import { useAuthUser } from "../../hooks/useAuthUser";
+import { useActiveChat } from "../../hooks/useActiveChat";
+import {
+  listenSidebarChats,
+  createSidebarChat,
+  renameSidebarChat,
+  setArchived,
+  deleteSidebarChat,
+  setPinned,
+  type SidebarChat,
+} from "@/src/lib/firebase/sidebarChats";
 
 const THEME = {
   primary: "#06407a",
@@ -31,11 +37,6 @@ function cn(...xs: Array<string | undefined | false>) {
   return xs.filter(Boolean).join(" ");
 }
 
-// IMPORTANTÍSSIMO: id fixo evita hydration mismatch
-const INITIAL_CHATS: RecentChat[] = [
-  { id: "initial-chat", title: "Novo resumo de noticias", subtitle: "New" },
-];
-
 type ConfirmState = { type: "delete" | "archive"; chatId: string } | null;
 
 function uid() {
@@ -43,6 +44,12 @@ function uid() {
     return crypto.randomUUID();
   }
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function subtitleFromChat(chat: SidebarChat) {
+  if (chat.archived) return "Archived";
+  if (chat.pinned) return "Pinned";
+  return "New";
 }
 
 export default function CopilotLikeLeftSidebar({
@@ -54,39 +61,78 @@ export default function CopilotLikeLeftSidebar({
   width?: number;
   className?: string;
 }) {
-  const [recentChats, setRecentChats] =
-    React.useState<RecentChat[]>(INITIAL_CHATS);
+  const user = useAuthUser();
+  const { activeChatId, setActiveChatId } = useActiveChat();
 
-  const [activeChatId, setActiveChatId] = React.useState<string>(
-    () => INITIAL_CHATS[0]?.id ?? "",
-  );
-
+  const [showArchived, setShowArchived] = React.useState(false);
+  const [recentChats, setRecentChats] = React.useState<SidebarChat[]>([]);
   const [confirm, setConfirm] = React.useState<ConfirmState>(null);
 
+  // Carrega chats (ativos ou arquivados) do Firestore
   React.useEffect(() => {
-    if (!recentChats.length) {
+    if (!user) {
+      setRecentChats([]);
       setActiveChatId("");
       return;
     }
 
+    const unsub = listenSidebarChats({
+      uid: user.uid,
+      includeArchived: showArchived,
+      onChange: (chats) => setRecentChats(chats),
+    });
+
+    return () => unsub();
+    // setActiveChatId é estável no provider, então ok não colocar no deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, showArchived]);
+
+  // Mantém activeChatId sempre apontando para um chat existente (na lista atual)
+  React.useEffect(() => {
+    if (!user) return;
+
+    if (!recentChats.length) {
+      // Se está no modo arquivados, não faz sentido "limpar" o activeChatId
+      // (porque o chat ativo pode estar nos ativos). Só limpa se não tiver nenhum chat no geral:
+      // Como não temos uma query de "todos" aqui, mantemos o atual e só corrigimos se ele não existir no geral
+      // quando showArchived === false. Para simplicidade: corrigimos apenas quando showArchived === false.
+      if (!showArchived) setActiveChatId("");
+      return;
+    }
+
+    // Se o chat ativo não aparece na lista atual (ex: está vendo arquivados),
+    // não forçamos troca. Só forçamos quando está vendo os ativos.
+    if (showArchived) return;
+
     const stillExists = recentChats.some((c) => c.id === activeChatId);
     if (!stillExists) setActiveChatId(recentChats[0]!.id);
-  }, [recentChats, activeChatId]);
+  }, [user, recentChats, activeChatId, showArchived, setActiveChatId]);
 
-  const createChat = React.useCallback((title = "Novo chat") => {
-    const newChat: RecentChat = { id: uid(), title, subtitle: "New" };
-    setRecentChats((prev) => [newChat, ...prev]);
-    setActiveChatId(newChat.id);
-  }, []);
+  const createChat = React.useCallback(
+    async (title = "Novo chat") => {
+      if (!user) return;
 
-  const renameChat = React.useCallback((id: string, nextTitle: string) => {
-    const trimmed = nextTitle.trim();
-    if (!trimmed) return;
+      const newId = uid();
+      await createSidebarChat({ uid: user.uid, chatId: newId, title });
 
-    setRecentChats((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, title: trimmed } : c)),
-    );
-  }, []);
+      // se estiver vendo "Archived", volta pra ativos ao criar
+      setShowArchived(false);
+      setActiveChatId(newId);
+    },
+    [user, setActiveChatId],
+  );
+
+  const renameChat = React.useCallback(
+    async (id: string, nextTitle: string) => {
+      if (!user) return;
+
+      const trimmed = nextTitle.trim();
+      if (!trimmed) return;
+
+      await renameSidebarChat({ uid: user.uid, chatId: id, title: trimmed });
+    },
+    [user],
+  );
 
   const requestDelete = React.useCallback((id: string) => {
     setConfirm({ type: "delete", chatId: id });
@@ -96,30 +142,60 @@ export default function CopilotLikeLeftSidebar({
     setConfirm({ type: "archive", chatId: id });
   }, []);
 
-  const performDelete = React.useCallback((id: string) => {
-    setRecentChats((prev) => {
-      const next = prev.filter((c) => c.id !== id);
+  const performDelete = React.useCallback(
+    async (id: string) => {
+      if (!user) return;
 
-      setActiveChatId((prevActive) => {
-        if (prevActive !== id) return prevActive;
-        return next[0]?.id ?? "";
-      });
+      await deleteSidebarChat({ uid: user.uid, chatId: id });
 
-      return next;
-    });
-  }, []);
+      // Se deletou o chat ativo, tenta apontar pro primeiro chat disponível na lista atual
+      if (activeChatId === id) {
+        const next = recentChats.filter((c) => c.id !== id);
+        setActiveChatId(next[0]?.id ?? "");
+      }
+    },
+    [user, activeChatId, recentChats, setActiveChatId],
+  );
 
-  const performArchive = React.useCallback((id: string) => {
-    setRecentChats((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, subtitle: "Archived" } : c)),
-    );
-  }, []);
+  const performArchive = React.useCallback(
+    async (id: string) => {
+      if (!user) return;
+      await setArchived({ uid: user.uid, chatId: id, archived: true });
 
-  const performPin = React.useCallback((id: string) => {
-    setRecentChats((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, subtitle: "Pinned" } : c)),
-    );
-  }, []);
+      // Se arquivou o chat ativo enquanto está nos ativos, troca pro próximo
+      if (!showArchived && activeChatId === id) {
+        const next = recentChats.filter((c) => c.id !== id);
+        setActiveChatId(next[0]?.id ?? "");
+      }
+    },
+    [user, activeChatId, recentChats, showArchived, setActiveChatId],
+  );
+
+  const performUnarchive = React.useCallback(
+    async (id: string) => {
+      if (!user) return;
+      await setArchived({ uid: user.uid, chatId: id, archived: false });
+
+      // volta pra lista ativa
+      setShowArchived(false);
+
+      // e já seleciona esse chat (opcional mas bom)
+      setActiveChatId(id);
+    },
+    [user, setActiveChatId],
+  );
+
+  const performTogglePin = React.useCallback(
+    async (id: string) => {
+      if (!user) return;
+
+      const chat = recentChats.find((c) => c.id === id);
+      if (!chat) return;
+
+      await setPinned({ uid: user.uid, chatId: id, pinned: !chat.pinned });
+    },
+    [user, recentChats],
+  );
 
   const confirmTitle = React.useMemo(() => {
     if (confirm?.type === "delete") return "Excluir conversa?";
@@ -159,7 +235,7 @@ export default function CopilotLikeLeftSidebar({
         }}
         aria-label="Smart News sidebar"
       >
-        {/* Background */}
+        {/* background */}
         <div
           className="pointer-events-none absolute inset-0"
           style={{
@@ -216,7 +292,7 @@ export default function CopilotLikeLeftSidebar({
               </div>
             </div>
 
-            {/* Feed chip */}
+            {/* chips */}
             <div className="mt-4">
               <div
                 className={cn(
@@ -237,22 +313,25 @@ export default function CopilotLikeLeftSidebar({
                   style={{ backgroundColor: THEME.secondary }}
                 />
                 Personalize seu feed
-                <ArrowDownUp className="h-4 w-4 ml-1" />
+                <ArrowDownUp className="ml-1 h-4 w-4" />
               </div>
             </div>
 
-            {/* Archived chip */}
+            {/* Toggle arquivados */}
             <div className="mt-4">
-              <div
+              <button
+                type="button"
+                onClick={() => setShowArchived((v) => !v)}
                 className={cn(
                   "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium",
-                  "cursor-pointer",
                   "transition-[transform,box-shadow,background-color,border-color] duration-200 ease-out",
                   "hover:-translate-y-[1px] hover:bg-white/10 hover:border-white/20 hover:shadow-[0_12px_26px_rgba(0,0,0,0.18)]",
                 )}
                 style={{
                   color: THEME.secondary,
-                  backgroundColor: "rgba(255,255,255,0.08)",
+                  backgroundColor: showArchived
+                    ? "rgba(255,255,255,0.14)"
+                    : "rgba(255,255,255,0.08)",
                   border: `1px solid rgba(255,255,255,0.14)`,
                   boxShadow: "0 10px 24px rgba(0,0,0,0.12)",
                 }}
@@ -261,9 +340,9 @@ export default function CopilotLikeLeftSidebar({
                   className="inline-block h-1.5 w-1.5 rounded-full"
                   style={{ backgroundColor: THEME.secondary }}
                 />
-                Chats Arquivados
-                <Archive className="h-4 w-4 ml-1" />
-              </div>
+                {showArchived ? "Voltando aos chats" : "Chats Arquivados"}
+                <Archive className="ml-1 h-4 w-4" />
+              </button>
             </div>
           </div>
 
@@ -283,22 +362,40 @@ export default function CopilotLikeLeftSidebar({
 
             <div className="flex items-center justify-between px-2">
               <div className="text-xs font-semibold tracking-wide text-white/60">
-                Recentes
+                {showArchived ? "Arquivados" : "Recentes"}
               </div>
             </div>
 
             <div className="mt-3 space-y-2">
+              {!user && (
+                <div className="px-2 text-xs text-white/60">
+                  Faça login para ver seus chats.
+                </div>
+              )}
+
+              {user && recentChats.length === 0 && (
+                <div className="px-2 text-xs text-white/60">
+                  {showArchived
+                    ? "Nenhum chat arquivado."
+                    : "Nenhum chat ainda. Crie um novo no botão acima."}
+                </div>
+              )}
+
               {recentChats.map((chat) => (
                 <ChatSidebarItem
                   key={chat.id}
                   title={chat.title}
-                  subtitle={chat.subtitle ?? "New"}
+                  subtitle={subtitleFromChat(chat)}
                   active={chat.id === activeChatId}
                   onClick={() => setActiveChatId(chat.id)}
                   onRename={(next) => renameChat(chat.id, next)}
                   onDelete={() => requestDelete(chat.id)}
-                  onArchive={() => requestArchive(chat.id)}
-                  onPin={() => performPin(chat.id)}
+                  onArchive={() => {
+                    if (showArchived || chat.archived)
+                      performUnarchive(chat.id);
+                    else requestArchive(chat.id);
+                  }}
+                  onPin={() => performTogglePin(chat.id)}
                 />
               ))}
             </div>
@@ -348,7 +445,7 @@ export default function CopilotLikeLeftSidebar({
                   className="block truncate text-sm font-semibold"
                   style={{ color: THEME.text }}
                 >
-                  BuenoSamu
+                  {user?.displayName ?? "BuenoSamu"}
                 </span>
 
                 <span
