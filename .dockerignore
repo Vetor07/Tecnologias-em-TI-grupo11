@@ -8,3 +8,9 @@ npm-debug.log
 dist
 build
 .env
+.next
+node_modules
+.git
+.n8n_data
+backend/node_modules
+**/.DS_Store
