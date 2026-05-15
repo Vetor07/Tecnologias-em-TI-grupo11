@@ -11,6 +11,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
 import { db } from "./clients";
@@ -18,10 +19,9 @@ import { db } from "./clients";
 export type SidebarChat = {
   id: string;
   title: string;
-
   archived: boolean;
   pinned: boolean;
-
+  order?: number;
   createdAt?: any;
   updatedAt?: any;
 };
@@ -33,26 +33,18 @@ function chatDoc(uid: string, chatId: string) {
   return doc(db, "users", uid, "chats", chatId);
 }
 
-/**
- * Lista chats do usuário.
- * - pinned no topo
- * - depois ordena por updatedAt desc
- * - permite filtrar arquivados vs ativos
- */
 export function listenSidebarChats(params: {
   uid: string;
-  includeArchived?: boolean; // default false
+  includeArchived?: boolean;
   onChange: (chats: SidebarChat[]) => void;
 }): Unsubscribe {
   const { uid, includeArchived = false, onChange } = params;
 
-  // Query composta: archived == X, orderBy pinned desc, orderBy updatedAt desc
-  // (você talvez precise criar índice no console se pedir)
   const q = query(
     chatsCol(uid),
     where("archived", "==", includeArchived),
     orderBy("pinned", "desc"),
-    orderBy("updatedAt", "desc"),
+    orderBy("order", "asc"),
   );
 
   return onSnapshot(q, (snap) => {
@@ -75,6 +67,7 @@ export async function createSidebarChat(params: {
       title: params.title,
       archived: false,
       pinned: false,
+      order: Date.now(),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     },
@@ -104,12 +97,6 @@ export async function setArchived(params: {
   });
 }
 
-export async function togglePinned(params: { uid: string; chatId: string }) {
-  throw new Error(
-    "Use setPinned(uid, chatId, pinned) no lugar de togglePinned.",
-  );
-}
-
 export async function setPinned(params: {
   uid: string;
   chatId: string;
@@ -119,6 +106,23 @@ export async function setPinned(params: {
     pinned: params.pinned,
     updatedAt: serverTimestamp(),
   });
+}
+
+export async function reorderSidebarChats(params: {
+  uid: string;
+  orderedChatIds: string[]; // SOMENTE não fixados
+}) {
+  const { uid, orderedChatIds } = params;
+  const batch = writeBatch(db);
+
+  orderedChatIds.forEach((chatId, index) => {
+    batch.update(chatDoc(uid, chatId), {
+      order: index * 1000,
+      updatedAt: serverTimestamp(),
+    });
+  });
+
+  await batch.commit();
 }
 
 export async function deleteSidebarChat(params: {

@@ -33,12 +33,12 @@ function messageDocRef(uid: string, chatId: string, messageId: string) {
   return doc(db, "users", uid, "chats", chatId, "messages", messageId);
 }
 
-export async function ensureChat(uid: string, chatId: string) {
+export async function ensureChat(uid: string, chatId: string, title?: string) {
   await setDoc(
     chatDocRef(uid, chatId),
     {
       chatId,
-      title: "Meu chat",
+      title: title || "Meu chat",
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       archived: false,

@@ -292,38 +292,13 @@ export default function CopilotLikeLeftSidebar({
               </div>
             </div>
 
-            {/* chips */}
-            <div className="mt-4">
-              <div
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium",
-                  "cursor-pointer",
-                  "transition-[transform,box-shadow,background-color,border-color] duration-200 ease-out",
-                  "hover:-translate-y-[1px] hover:bg-white/10 hover:border-white/20 hover:shadow-[0_12px_26px_rgba(0,0,0,0.18)]",
-                )}
-                style={{
-                  color: THEME.secondary,
-                  backgroundColor: "rgba(255,255,255,0.08)",
-                  border: `1px solid rgba(255,255,255,0.14)`,
-                  boxShadow: "0 10px 24px rgba(0,0,0,0.12)",
-                }}
-              >
-                <span
-                  className="inline-block h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: THEME.secondary }}
-                />
-                Personalize seu feed
-                <ArrowDownUp className="ml-1 h-4 w-4" />
-              </div>
-            </div>
-
             {/* Toggle arquivados */}
             <div className="mt-4">
               <button
                 type="button"
                 onClick={() => setShowArchived((v) => !v)}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium",
+                  "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium cursor-pointer",
                   "transition-[transform,box-shadow,background-color,border-color] duration-200 ease-out",
                   "hover:-translate-y-[1px] hover:bg-white/10 hover:border-white/20 hover:shadow-[0_12px_26px_rgba(0,0,0,0.18)]",
                 )}

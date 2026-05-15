@@ -1,13 +1,10 @@
-// AppShell.tsx (com header adicionado)
 "use client";
 
 import React from "react";
 import Image from "next/image";
-
 import Sidebar from "./components/organisms/SideBar";
 import ChatInputText from "./components/atoms/ChatInputText";
 import SmartNewsTextLogo from "../../public/SmartNewsTextLogoBlue.svg";
-
 import { useAuthUser } from "./hooks/useAuthUser";
 import { ChatThread } from "./components/atoms/ChatThred";
 import { ActiveChatProvider, useActiveChat } from "./hooks/useActiveChat";
@@ -18,7 +15,7 @@ import {
   markAssistantError,
 } from "../lib/firebase/chats";
 import { triggerN8nSummarize } from "../lib/n8n";
-const SIDEBAR_WIDTH = 360;
+const SIDEBAR_WIDTH = 350;
 
 function ChatHeader({ title }: { title: string }) {
   return (
@@ -55,8 +52,15 @@ function ChatArea({
     }
 
     const fetchChatTitle = async () => {
-      setChatTitle(`Chat ${activeChatId.slice(-6)}`);
+      try {
+        const chatDoc = await fetch(`/api/chats/${activeChatId}`);
+        const data = await chatDoc.json();
+        setChatTitle(data.title || `Chat ${activeChatId.slice(-6)}`);
+      } catch (error) {
+        setChatTitle(`Chat ${activeChatId.slice(-6)}`);
+      }
     };
+
     fetchChatTitle();
   }, [uid, activeChatId]);
 
@@ -86,7 +90,6 @@ function ChatArea({
       </div>
 
       {(!activeChatId || !hasChat) && (
-        // Overlay de boas-vindas (mesmo código de antes)
         <div
           className="pointer-events-none fixed inset-0 z-40"
           style={{ left: SIDEBAR_WIDTH }}

@@ -64,7 +64,7 @@ export function NewChatCard({
       type="button"
       disabled={disabled}
       className={cn(
-        "group flex w-full items-center rounded-xl px-3 py-3 text-left",
+        "group flex w-full items-center rounded-xl px-3 py-3 text-left cursor-pointer",
         "transition-[transform,background-color,box-shadow] duration-200 ease-out",
         disabled && "cursor-not-allowed opacity-60",
         className,
