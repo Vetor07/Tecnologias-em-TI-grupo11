@@ -30,22 +30,16 @@ function AssistantAvatar() {
 function looksLikeNewsSummary(text: string) {
   if (!text) return false;
 
-  // Normaliza para evitar falha por variação de maiúsculas/acentos/emoji
   const t = text.replace(/\r/g, "");
-
-  // Sinais fortes do seu template
   const hasSeparators = /━{5,}/.test(t); // "━━━━━━━━━"
   const hasManchetes = /manchetes/i.test(t);
   const hasResumoGeral = /resumo\s*geral/i.test(t);
   const hasDestaques = /destaques/i.test(t);
   const hasImagens = /imagens/i.test(t);
   const hasLinks = /links/i.test(t);
-
-  // Outros sinais: bullets e URLs
   const hasBullets = /(^|\n)\s*[•\-]\s+/m.test(t);
   const hasUrls = /(https?:\/\/\S+)/i.test(t);
 
-  // Regra: se tiver separador do template OU combinação de seções + urls/bullets
   if (hasSeparators) return true;
 
   const sectionScore =
