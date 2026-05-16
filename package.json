@@ -13,6 +13,7 @@
     "aos": "^2.3.4",
     "clsx": "^2.1.1",
     "firebase": "^12.12.1",
+    "firebase-admin": "^13.9.0",
     "framer-motion": "^12.38.0",
     "lightningcss": "^1.32.0",
     "lucide-react": "^1.8.0",

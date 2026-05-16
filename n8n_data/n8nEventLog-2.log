@@ -1,0 +1,2 @@
+{"__type":"$$EventMessageAudit","id":"6653f28a-d031-4484-a407-22c08076f72c","ts":"2026-05-16T12:33:08.475-04:00","eventName":"n8n.audit.workflow.activated","message":"n8n.audit.workflow.activated","payload":{"workflowId":"mT0oxTPclzaV27nE","workflowName":"My workflow","activeVersionId":"4382170d-1492-4bf0-af4c-dbbf7ad2daa3","activationMode":"init"}}
+{"__type":"$$EventMessageConfirm","confirm":"6653f28a-d031-4484-a407-22c08076f72c","ts":"2026-05-16T12:33:08.476-04:00","source":{"id":"0","name":"eventBus"}}

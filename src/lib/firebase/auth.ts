@@ -5,7 +5,10 @@ import {
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
+  onAuthStateChanged,
+  User,
 } from "firebase/auth";
+
 import { auth } from "./clients";
 
 export async function registerWithEmail({
@@ -20,7 +23,9 @@ export async function registerWithEmail({
   const cred = await createUserWithEmailAndPassword(auth, email, password);
 
   if (name) {
-    await updateProfile(cred.user, { displayName: name });
+    await updateProfile(cred.user, {
+      displayName: name,
+    });
   }
 
   return cred.user;
@@ -28,9 +33,30 @@ export async function registerWithEmail({
 
 export async function loginWithEmail(email: string, password: string) {
   const cred = await signInWithEmailAndPassword(auth, email, password);
+
   return cred.user;
 }
 
 export async function logout() {
-  await signOut(auth);
+  try {
+    await signOut(auth);
+
+    return {
+      success: true,
+      message: "Logout realizado com sucesso.",
+    };
+  } catch (error: any) {
+    console.error("Erro ao deslogar:", error);
+
+    return {
+      success: false,
+      message: error?.message || "Erro ao realizar logout.",
+    };
+  }
 }
+
+export function onUserChanged(callback: (user: User | null) => void) {
+  return onAuthStateChanged(auth, callback);
+}
+
+export { auth };

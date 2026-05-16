@@ -1,11 +1,13 @@
-// app/layout.tsx
+import type { Metadata } from "next";
+import "./styles/global.css";
 
-import "././global.css";
-
-export const metadata = {
+export const metadata: Metadata = {
   title: "Smart News",
+  description: "Seu resumidor inteligente de notícias",
   icons: {
-    icon: "favicon.svg",
+    icon: "/favicon.svg",
+    shortcut: "/favicon.svg",
+    apple: "/favicon.svg",
   },
 };
 
@@ -16,7 +18,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body className="min-h-dvh text-[#1E4F8A]" style={{ overflow: "hidden" }}>
+        {children}
+      </body>
     </html>
   );
 }
