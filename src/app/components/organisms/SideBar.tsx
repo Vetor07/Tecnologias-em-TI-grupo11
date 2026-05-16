@@ -197,7 +197,6 @@ export default function CopilotLikeLeftSidebar({
   );
 
   const performLogout = React.useCallback(async () => {
-    // limpa estado local
     setActiveChatId("");
     setShowArchived(false);
     setRecentChats([]);
@@ -209,7 +208,6 @@ export default function CopilotLikeLeftSidebar({
       router.refresh();
     } else {
       console.error("Erro ao sair:", res?.message);
-      // se quiser, você pode manter o usuário na tela e mostrar um toast.
     }
   }, [router, setActiveChatId]);
 

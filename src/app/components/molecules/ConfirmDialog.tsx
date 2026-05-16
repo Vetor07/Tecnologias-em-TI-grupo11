@@ -19,7 +19,6 @@ type ConfirmDialogProps = {
   onCancel: () => void;
 };
 
-// evita Enter/Escape disparar confirm/cancel quando foco está em campo de texto
 function isEditableElement(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName.toLowerCase();
@@ -44,7 +43,6 @@ export function ConfirmDialog({
 
   React.useEffect(() => setMounted(true), []);
 
-  // Ajusta texto se for ação de fixar/desfixar
   const computedConfirmText = React.useMemo(() => {
     if (confirmText.toLowerCase().includes("fixar")) {
       return isPinned ? "Desfixar" : "Fixar";
@@ -52,14 +50,12 @@ export function ConfirmDialog({
     return confirmText;
   }, [confirmText, isPinned]);
 
-  // trava scroll do body enquanto modal está aberto
   React.useEffect(() => {
     if (!open) return;
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
-    // foca no "Cancelar" para UX/teclado
     requestAnimationFrame(() => cancelRef.current?.focus());
 
     return () => {
@@ -67,12 +63,10 @@ export function ConfirmDialog({
     };
   }, [open]);
 
-  // atalhos de teclado (Escape cancela, Enter confirma)
   React.useEffect(() => {
     if (!open) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      // não interferir com digitação em campos
       if (isEditableElement(e.target)) return;
 
       if (e.key === "Escape") {
@@ -80,7 +74,6 @@ export function ConfirmDialog({
         onCancel();
       }
 
-      // Enter: confirma (mas evita repetir quando tecla é segurada)
       if (e.key === "Enter" && !e.repeat) {
         e.preventDefault();
         onConfirm();
@@ -107,7 +100,6 @@ export function ConfirmDialog({
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
       onPointerDown={(e) => {
-        // clique no backdrop fecha
         if (e.target === e.currentTarget) onCancel();
       }}
     >
