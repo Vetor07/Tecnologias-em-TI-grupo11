@@ -18,9 +18,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR">
-      <body className="min-h-dvh text-[#1E4F8A]" style={{ overflow: "hidden" }}>
-        {children}
-      </body>
+      <body className="min-h-dvh text-[#1E4F8A]">{children}</body>
     </html>
   );
 }

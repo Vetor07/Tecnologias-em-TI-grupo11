@@ -290,7 +290,8 @@ export default function CopilotLikeLeftSidebar({
           }}
         />
 
-        <div className="relative flex h-full flex-col">
+        {/* min-h-0 é essencial para o overflow interno funcionar em flex */}
+        <div className="relative flex h-full min-h-0 flex-col">
           {/* Header */}
           <div className="px-5 pt-5">
             <div className="flex items-center gap-3">
@@ -364,69 +365,69 @@ export default function CopilotLikeLeftSidebar({
             </div>
           </div>
 
-          {/* Navigation */}
-          <nav className="mt-5 px-3">
-            <ul className="space-y-2">
-              <li>
-                <NewChatCard
-                  title="Filtrar novas notícias"
-                  theme={THEME}
-                  onClick={() => createChat("Novo chat")}
-                />
-              </li>
-            </ul>
+          {/* CONTEÚDO ROLÁVEL: chats */}
+          <div className="mt-5 flex-1 min-h-0 overflow-y-auto px-3 pb-3">
+            <nav>
+              <ul className="space-y-2">
+                <li>
+                  <NewChatCard
+                    title="Filtrar novas notícias"
+                    theme={THEME}
+                    onClick={() => createChat("Novo chat")}
+                  />
+                </li>
+              </ul>
 
-            <div className="my-5 h-px bg-white/10" />
+              <div className="my-5 h-px bg-white/10" />
 
-            <div className="flex items-center justify-between px-2">
-              <div className="text-xs font-semibold tracking-wide text-white/60">
-                {showArchived ? "Arquivados" : "Recentes"}
+              <div className="flex items-center justify-between px-2">
+                <div className="text-xs font-semibold tracking-wide text-white/60">
+                  {showArchived ? "Arquivados" : "Recentes"}
+                </div>
               </div>
-            </div>
 
-            <div className="mt-3 space-y-2">
-              {!user && (
-                <div className="px-2 text-xs text-white/60">
-                  Faça login para ver seus chats.
-                </div>
-              )}
+              <div className="mt-3 space-y-2">
+                {!user && (
+                  <div className="px-2 text-xs text-white/60">
+                    Faça login para ver seus chats.
+                  </div>
+                )}
 
-              {user && recentChats.length === 0 && (
-                <div className="px-2 text-xs text-white/60">
-                  {showArchived
-                    ? "Nenhum chat arquivado."
-                    : "Nenhum chat ainda. Crie um novo no botão acima."}
-                </div>
-              )}
+                {user && recentChats.length === 0 && (
+                  <div className="px-2 text-xs text-white/60">
+                    {showArchived
+                      ? "Nenhum chat arquivado."
+                      : "Nenhum chat ainda. Crie um novo no botão acima."}
+                  </div>
+                )}
 
-              {recentChats.map((chat) => (
-                <ChatSidebarItem
-                  key={chat.id}
-                  title={chat.title}
-                  subtitle={subtitleFromChat(chat)}
-                  active={chat.id === activeChatId}
-                  onClick={() => {
-                    setActiveChatId(chat.id);
-                    setActiveChatTitle(chat.title);
-                  }}
-                  onRename={(next) => renameChat(chat.id, next)}
-                  onDelete={() => requestDelete(chat.id)}
-                  onArchive={() => {
-                    if (showArchived || chat.archived)
-                      performUnarchive(chat.id);
-                    else requestArchive(chat.id);
-                  }}
-                  onPin={() => requestPin(chat.id)}
-                />
-              ))}
-            </div>
-          </nav>
+                {recentChats.map((chat) => (
+                  <ChatSidebarItem
+                    key={chat.id}
+                    title={chat.title}
+                    subtitle={subtitleFromChat(chat)}
+                    active={chat.id === activeChatId}
+                    onClick={() => {
+                      setActiveChatId(chat.id);
+                      setActiveChatTitle(chat.title);
+                    }}
+                    onRename={(next) => renameChat(chat.id, next)}
+                    onDelete={() => requestDelete(chat.id)}
+                    onArchive={() => {
+                      if (showArchived || chat.archived)
+                        performUnarchive(chat.id);
+                      else requestArchive(chat.id);
+                    }}
+                    onPin={() => requestPin(chat.id)}
+                  />
+                ))}
+              </div>
+            </nav>
+          </div>
 
-          <div className="flex-1" />
-
-          {/* Footer */}
+          {/* Footer (sempre no fundo) */}
           <div
-            className="p-4"
+            className="p-4 shrink-0"
             style={{
               borderTop: `1px solid ${THEME.border}`,
             }}
