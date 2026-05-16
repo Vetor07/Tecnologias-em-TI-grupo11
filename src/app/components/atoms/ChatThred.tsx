@@ -7,11 +7,12 @@ import {
   type ChatMessage,
 } from "../../../lib/firebase/chats";
 
+import NewsSummaryRenderer from "../organisms/NewsSummarizeRender";
+
 function cn(...xs: Array<string | undefined | false>) {
   return xs.filter(Boolean).join(" ");
 }
 
-// Avatar do assistente
 function AssistantAvatar() {
   return (
     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[#1E4F8A] bg-white p-1">
@@ -26,26 +27,64 @@ function AssistantAvatar() {
   );
 }
 
-// Bolha da mensagem
+function looksLikeNewsSummary(text: string) {
+  if (!text) return false;
+
+  // Normaliza para evitar falha por variação de maiúsculas/acentos/emoji
+  const t = text.replace(/\r/g, "");
+
+  // Sinais fortes do seu template
+  const hasSeparators = /━{5,}/.test(t); // "━━━━━━━━━"
+  const hasManchetes = /manchetes/i.test(t);
+  const hasResumoGeral = /resumo\s*geral/i.test(t);
+  const hasDestaques = /destaques/i.test(t);
+  const hasImagens = /imagens/i.test(t);
+  const hasLinks = /links/i.test(t);
+
+  // Outros sinais: bullets e URLs
+  const hasBullets = /(^|\n)\s*[•\-]\s+/m.test(t);
+  const hasUrls = /(https?:\/\/\S+)/i.test(t);
+
+  // Regra: se tiver separador do template OU combinação de seções + urls/bullets
+  if (hasSeparators) return true;
+
+  const sectionScore =
+    (hasManchetes ? 1 : 0) +
+    (hasResumoGeral ? 1 : 0) +
+    (hasDestaques ? 1 : 0) +
+    (hasImagens ? 1 : 0) +
+    (hasLinks ? 1 : 0);
+
+  return sectionScore >= 2 && (hasUrls || hasBullets);
+}
+
 function BubbleContent({ msg }: { msg: ChatMessage }) {
   const isUser = msg.role === "user";
+  const isSummary = !isUser && looksLikeNewsSummary(msg.text);
 
   return (
     <div
       className={cn(
-        "relative max-w-[86%] md:max-w-[70%] rounded-2xl px-4 py-3 text-[15px] leading-relaxed",
+        "relative max-w-[86%] md:max-w-[70%] rounded-2xl text-[15px] leading-relaxed",
         "shadow-[0_10px_30px_rgba(0,0,0,0.08)]",
         isUser
-          ? "bg-gradient-to-br from-[#1E4F8A] to-[#256cb5] text-white rounded-br-md"
-          : "bg-white text-[#0B2F5B] border border-[#1E4F8A] rounded-bl-md",
+          ? "bg-gradient-to-br from-[#1E4F8A] to-[#256cb5] text-white rounded-br-md px-4 py-3"
+          : cn(
+              "bg-white text-[#0B2F5B] border border-[#1E4F8A] rounded-bl-md",
+              isSummary ? "px-3 py-3 md:px-4" : "px-4 py-3",
+            ),
+        isSummary && "max-w-[92%] md:max-w-[85%]",
       )}
     >
-      <div className="whitespace-pre-wrap">{msg.text}</div>
+      {isSummary ? (
+        <NewsSummaryRenderer text={msg.text} />
+      ) : (
+        <div className="whitespace-pre-wrap">{msg.text}</div>
+      )}
     </div>
   );
 }
 
-// Linha da conversa
 function MessageRow({ msg }: { msg: ChatMessage }) {
   const isUser = msg.role === "user";
 
@@ -97,16 +136,13 @@ export function ChatThread({
   return (
     <section className="h-full w-full">
       <div className="flex h-full flex-col rounded-3xl bg-white/60 backdrop-blur-sm">
-        {/* Área rolável das mensagens com padding inferior para evitar sobreposição do input fixo */}
         <div className="flex-1 overflow-y-auto px-4 py-5 md:px-8">
-          {/* Container centralizado com largura máxima e espaçamento lateral */}
           <div className="mx-auto max-w-3xl">
             <div className="flex flex-col gap-3">
               {messages.map((m) => (
                 <MessageRow key={m.id} msg={m} />
               ))}
-              <div ref={bottomRef} className="h-24" />{" "}
-              {/* Espaço extra para não ficar atrás do input */}
+              <div ref={bottomRef} className="h-24" />
             </div>
           </div>
         </div>

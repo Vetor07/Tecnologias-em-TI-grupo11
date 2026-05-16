@@ -37,7 +37,6 @@ function initAdmin() {
     throw new Error("MISSING_FIREBASE_ADMIN_ENV");
   }
 
-  // Converte \n literal em quebras de linha reais
   const privateKey = privateKeyRaw.replace(/\\n/g, "\n");
 
   admin.initializeApp({
@@ -72,7 +71,6 @@ export async function POST(req: NextRequest) {
       secretMatch: body.secret === expectedSecret,
     });
 
-    // Validação de secret
     if (!body.secret || body.secret !== expectedSecret) {
       console.error("Secret validation failed", {
         received: body.secret,
@@ -87,7 +85,6 @@ export async function POST(req: NextRequest) {
 
     const { uid, chatId, assistantMessageId, status, text } = body;
 
-    // Validação melhorada
     if (
       !uid ||
       !chatId ||
@@ -113,13 +110,10 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
-
-    // Inicializa o Firebase Admin
     initAdmin();
 
     const firestore = admin.firestore();
 
-    // Atualiza a mensagem
     const msgRef = firestore.doc(
       `users/${uid}/chats/${chatId}/messages/${assistantMessageId}`,
     );
@@ -138,7 +132,6 @@ export async function POST(req: NextRequest) {
       { merge: true },
     );
 
-    // Atualiza o chat
     await firestore.doc(`users/${uid}/chats/${chatId}`).set(
       {
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),

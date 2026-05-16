@@ -1,4 +1,3 @@
-// components/atoms/AssistantAvatar.tsx
 import Image from "next/image";
 import SmartNewsJournalLogo from "../../../../public/SmartNewsJournalLogo.svg";
 

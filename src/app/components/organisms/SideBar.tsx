@@ -2,14 +2,15 @@
 
 import React from "react";
 import Image from "next/image";
-import { ChevronDown, ArrowDownUp, Archive } from "lucide-react";
+import { Archive, LogOut } from "lucide-react";
 import SmartNewsJournalLogo from "../../../../public/SmartNewsJournalLogo.svg";
 import { ChatSidebarItem } from "../molecules/ChatSidebarItem";
 import { NewChatCard } from "../molecules/NewCards";
 import { ConfirmDialog } from "../molecules/ConfirmDialog";
-
+import { logout } from "@/src/lib/firebase/auth";
 import { useAuthUser } from "../../hooks/useAuthUser";
 import { useActiveChat } from "../../hooks/useActiveChat";
+import { useRouter } from "next/navigation";
 import {
   listenSidebarChats,
   createSidebarChat,
@@ -37,7 +38,12 @@ function cn(...xs: Array<string | undefined | false>) {
   return xs.filter(Boolean).join(" ");
 }
 
-type ConfirmState = { type: "delete" | "archive"; chatId: string } | null;
+type ConfirmState =
+  | { type: "delete"; chatId: string }
+  | { type: "archive"; chatId: string }
+  | { type: "pin"; chatId: string }
+  | { type: "logout" }
+  | null;
 
 function uid() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -61,14 +67,15 @@ export default function CopilotLikeLeftSidebar({
   width?: number;
   className?: string;
 }) {
+  const router = useRouter();
+
   const user = useAuthUser();
-  const { activeChatId, setActiveChatId } = useActiveChat();
+  const { activeChatId, setActiveChatId, setActiveChatTitle } = useActiveChat();
 
   const [showArchived, setShowArchived] = React.useState(false);
   const [recentChats, setRecentChats] = React.useState<SidebarChat[]>([]);
   const [confirm, setConfirm] = React.useState<ConfirmState>(null);
 
-  // Carrega chats (ativos ou arquivados) do Firestore
   React.useEffect(() => {
     if (!user) {
       setRecentChats([]);
@@ -83,25 +90,16 @@ export default function CopilotLikeLeftSidebar({
     });
 
     return () => unsub();
-    // setActiveChatId é estável no provider, então ok não colocar no deps
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, showArchived]);
+  }, [user, showArchived, setActiveChatId]);
 
-  // Mantém activeChatId sempre apontando para um chat existente (na lista atual)
   React.useEffect(() => {
     if (!user) return;
 
     if (!recentChats.length) {
-      // Se está no modo arquivados, não faz sentido "limpar" o activeChatId
-      // (porque o chat ativo pode estar nos ativos). Só limpa se não tiver nenhum chat no geral:
-      // Como não temos uma query de "todos" aqui, mantemos o atual e só corrigimos se ele não existir no geral
-      // quando showArchived === false. Para simplicidade: corrigimos apenas quando showArchived === false.
       if (!showArchived) setActiveChatId("");
       return;
     }
 
-    // Se o chat ativo não aparece na lista atual (ex: está vendo arquivados),
-    // não forçamos troca. Só forçamos quando está vendo os ativos.
     if (showArchived) return;
 
     const stillExists = recentChats.some((c) => c.id === activeChatId);
@@ -115,7 +113,6 @@ export default function CopilotLikeLeftSidebar({
       const newId = uid();
       await createSidebarChat({ uid: user.uid, chatId: newId, title });
 
-      // se estiver vendo "Archived", volta pra ativos ao criar
       setShowArchived(false);
       setActiveChatId(newId);
     },
@@ -130,8 +127,10 @@ export default function CopilotLikeLeftSidebar({
       if (!trimmed) return;
 
       await renameSidebarChat({ uid: user.uid, chatId: id, title: trimmed });
+
+      if (id === activeChatId) setActiveChatTitle(trimmed);
     },
-    [user],
+    [user, activeChatId, setActiveChatTitle],
   );
 
   const requestDelete = React.useCallback((id: string) => {
@@ -142,13 +141,15 @@ export default function CopilotLikeLeftSidebar({
     setConfirm({ type: "archive", chatId: id });
   }, []);
 
+  const requestPin = React.useCallback((id: string) => {
+    setConfirm({ type: "pin", chatId: id });
+  }, []);
+
   const performDelete = React.useCallback(
     async (id: string) => {
       if (!user) return;
 
       await deleteSidebarChat({ uid: user.uid, chatId: id });
-
-      // Se deletou o chat ativo, tenta apontar pro primeiro chat disponível na lista atual
       if (activeChatId === id) {
         const next = recentChats.filter((c) => c.id !== id);
         setActiveChatId(next[0]?.id ?? "");
@@ -160,9 +161,9 @@ export default function CopilotLikeLeftSidebar({
   const performArchive = React.useCallback(
     async (id: string) => {
       if (!user) return;
+
       await setArchived({ uid: user.uid, chatId: id, archived: true });
 
-      // Se arquivou o chat ativo enquanto está nos ativos, troca pro próximo
       if (!showArchived && activeChatId === id) {
         const next = recentChats.filter((c) => c.id !== id);
         setActiveChatId(next[0]?.id ?? "");
@@ -174,12 +175,10 @@ export default function CopilotLikeLeftSidebar({
   const performUnarchive = React.useCallback(
     async (id: string) => {
       if (!user) return;
+
       await setArchived({ uid: user.uid, chatId: id, archived: false });
 
-      // volta pra lista ativa
       setShowArchived(false);
-
-      // e já seleciona esse chat (opcional mas bom)
       setActiveChatId(id);
     },
     [user, setActiveChatId],
@@ -197,17 +196,51 @@ export default function CopilotLikeLeftSidebar({
     [user, recentChats],
   );
 
+  const performLogout = React.useCallback(async () => {
+    // limpa estado local
+    setActiveChatId("");
+    setShowArchived(false);
+    setRecentChats([]);
+
+    const res = await logout();
+
+    if (res?.success) {
+      router.push("/login");
+      router.refresh();
+    } else {
+      console.error("Erro ao sair:", res?.message);
+      // se quiser, você pode manter o usuário na tela e mostrar um toast.
+    }
+  }, [router, setActiveChatId]);
+
+  const isPinned = React.useMemo(() => {
+    if (!confirm || confirm.type !== "pin") return false;
+    const chat = recentChats.find((c) => c.id === confirm.chatId);
+    return chat?.pinned ?? false;
+  }, [confirm, recentChats]);
+
   const confirmTitle = React.useMemo(() => {
     if (confirm?.type === "delete") return "Excluir conversa?";
     if (confirm?.type === "archive") return "Arquivar conversa?";
+    if (confirm?.type === "pin")
+      return isPinned ? "Desfixar conversa?" : "Fixar conversa?";
+    if (confirm?.type === "logout") return "Sair da conta?";
     return "Confirmar";
-  }, [confirm?.type]);
+  }, [confirm?.type, isPinned]);
 
-  const confirmTone = confirm?.type === "delete" ? "danger" : "default";
-  const confirmText = confirm?.type === "delete" ? "Excluir" : "Arquivar";
+  const confirmTone =
+    confirm?.type === "delete" ? "danger" : ("default" as const);
+
+  const confirmText = React.useMemo(() => {
+    if (confirm?.type === "delete") return "Excluir";
+    if (confirm?.type === "archive") return "Arquivar";
+    if (confirm?.type === "pin") return isPinned ? "Desfixar" : "Fixar";
+    if (confirm?.type === "logout") return "Sair";
+    return "Confirmar";
+  }, [confirm?.type, isPinned]);
 
   const chatName = React.useMemo(() => {
-    if (!confirm) return "este chat";
+    if (!confirm || confirm.type === "logout") return "este chat";
     return (
       recentChats.find((c) => c.id === confirm.chatId)?.title ?? "este chat"
     );
@@ -215,10 +248,20 @@ export default function CopilotLikeLeftSidebar({
 
   const confirmDescription = React.useMemo(() => {
     if (!confirm) return undefined;
-    return `Você tem certeza que deseja ${
-      confirm.type === "delete" ? "excluir" : "arquivar"
-    } "${chatName}"?`;
-  }, [confirm, chatName]);
+
+    if (confirm.type === "delete")
+      return `Você tem certeza que deseja excluir "${chatName}"?`;
+    if (confirm.type === "archive")
+      return `Você tem certeza que deseja arquivar "${chatName}"?`;
+    if (confirm.type === "pin")
+      return isPinned
+        ? `Você tem certeza que deseja desfixar "${chatName}"?`
+        : `Você tem certeza que deseja fixar "${chatName}"?`;
+    if (confirm.type === "logout")
+      return "Você tem certeza que deseja sair da sua conta?";
+
+    return undefined;
+  }, [confirm, chatName, isPinned]);
 
   return (
     <>
@@ -362,7 +405,10 @@ export default function CopilotLikeLeftSidebar({
                   title={chat.title}
                   subtitle={subtitleFromChat(chat)}
                   active={chat.id === activeChatId}
-                  onClick={() => setActiveChatId(chat.id)}
+                  onClick={() => {
+                    setActiveChatId(chat.id);
+                    setActiveChatTitle(chat.title);
+                  }}
                   onRename={(next) => renameChat(chat.id, next)}
                   onDelete={() => requestDelete(chat.id)}
                   onArchive={() => {
@@ -370,7 +416,7 @@ export default function CopilotLikeLeftSidebar({
                       performUnarchive(chat.id);
                     else requestArchive(chat.id);
                   }}
-                  onPin={() => performTogglePin(chat.id)}
+                  onPin={() => requestPin(chat.id)}
                 />
               ))}
             </div>
@@ -387,6 +433,7 @@ export default function CopilotLikeLeftSidebar({
           >
             <button
               type="button"
+              onClick={() => setConfirm({ type: "logout" })}
               className={cn(
                 "flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left",
                 "cursor-pointer",
@@ -423,15 +470,12 @@ export default function CopilotLikeLeftSidebar({
                   {user?.displayName ?? "BuenoSamu"}
                 </span>
 
-                <span
-                  className="block truncate text-xs"
-                  style={{ color: THEME.textSoft }}
-                >
-                  Free
+                <span className="mt-0.5 block text-xs text-white/60">
+                  Sair da conta
                 </span>
               </span>
 
-              <ChevronDown className="h-4 w-4 text-white/70" />
+              <LogOut className="h-4 w-4 text-white/70" />
             </button>
           </div>
         </div>
@@ -444,14 +488,20 @@ export default function CopilotLikeLeftSidebar({
         tone={confirmTone}
         confirmText={confirmText}
         cancelText="Cancelar"
+        isPinned={isPinned}
         onCancel={() => setConfirm(null)}
-        onConfirm={() => {
+        onConfirm={async () => {
           if (!confirm) return;
 
-          if (confirm.type === "delete") performDelete(confirm.chatId);
-          if (confirm.type === "archive") performArchive(confirm.chatId);
-
-          setConfirm(null);
+          try {
+            if (confirm.type === "delete") await performDelete(confirm.chatId);
+            if (confirm.type === "archive")
+              await performArchive(confirm.chatId);
+            if (confirm.type === "pin") await performTogglePin(confirm.chatId);
+            if (confirm.type === "logout") await performLogout();
+          } finally {
+            setConfirm(null);
+          }
         }}
       />
     </>

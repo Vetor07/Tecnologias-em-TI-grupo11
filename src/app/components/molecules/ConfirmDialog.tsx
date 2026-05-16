@@ -13,6 +13,7 @@ type ConfirmDialogProps = {
   confirmText?: string;
   cancelText?: string;
   tone?: "danger" | "default";
+  isPinned?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -24,12 +25,20 @@ export function ConfirmDialog({
   confirmText = "Confirmar",
   cancelText = "Cancelar",
   tone = "default",
+  isPinned = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
   const cancelRef = React.useRef<HTMLButtonElement | null>(null);
 
-  // trava scroll e define foco inicial
+  // Validar e ajustar o texto do botão de confirmação baseado no estado pinned
+  const getConfirmText = React.useMemo(() => {
+    if (confirmText.toLowerCase().includes("fixar")) {
+      return isPinned ? "Desfixar" : "Fixar";
+    }
+    return confirmText;
+  }, [confirmText, isPinned]);
+
   React.useEffect(() => {
     if (!open) return;
 
@@ -43,7 +52,6 @@ export function ConfirmDialog({
     };
   }, [open]);
 
-  // Escape cancela / Enter confirma
   React.useEffect(() => {
     if (!open) return;
 
@@ -123,7 +131,7 @@ export function ConfirmDialog({
             )}
             onClick={onConfirm}
           >
-            {confirmText}
+            {getConfirmText}
           </button>
         </div>
       </div>

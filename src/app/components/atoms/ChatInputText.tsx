@@ -114,8 +114,6 @@ export default function ChatInputText({
   const handleSend = () => {
     if (!onSend) return;
     onSend(currentValue);
-
-    // limpa somente quando estiver usando state interno
     if (value === undefined) setInternalValue("");
   };
 
@@ -126,8 +124,6 @@ export default function ChatInputText({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== "Enter") return;
-
-    // evita submit de form e comportamentos padrão
     e.preventDefault();
 
     if (sendDisabled) return;

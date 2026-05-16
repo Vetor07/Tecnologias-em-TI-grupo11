@@ -110,7 +110,7 @@ export async function setPinned(params: {
 
 export async function reorderSidebarChats(params: {
   uid: string;
-  orderedChatIds: string[]; // SOMENTE não fixados
+  orderedChatIds: string[];
 }) {
   const { uid, orderedChatIds } = params;
   const batch = writeBatch(db);

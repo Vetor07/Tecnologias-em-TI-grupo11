@@ -26,8 +26,9 @@ const authFormStyle = tv({
 });
 
 function isValidEmail(email: string) {
-  // simples e suficiente pro client
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  return /^(?!.*\.\.)(?!.*\.$)[^\W][\w.%+-]{0,63}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(
+    email,
+  );
 }
 
 function friendlyFirebaseError(code?: string) {
@@ -82,7 +83,6 @@ export default function ContainerAuth({
 
     const trimmedEmail = email.trim();
 
-    // validações
     if (!trimmedEmail) return setErrorMsg("Informe seu e-mail.");
     if (!isValidEmail(trimmedEmail))
       return setErrorMsg("Informe um e-mail válido.");
@@ -109,7 +109,6 @@ export default function ContainerAuth({
       router.push("/");
       router.refresh();
     } catch (err: any) {
-      // MUITO importante: logue o code real
       console.error("Firebase auth error:", err);
       setErrorMsg(friendlyFirebaseError(err?.code));
     } finally {
@@ -135,7 +134,6 @@ export default function ContainerAuth({
           placeholder="seu@email.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          // se seu InputText repassar props, isso ajuda no mobile
           type="email"
         />
 

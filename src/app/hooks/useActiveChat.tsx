@@ -5,6 +5,9 @@ import * as React from "react";
 type ActiveChatContextValue = {
   activeChatId: string;
   setActiveChatId: (id: string) => void;
+
+  activeChatTitle: string;
+  setActiveChatTitle: (title: string) => void;
 };
 
 const ActiveChatContext = React.createContext<ActiveChatContextValue | null>(
@@ -19,27 +22,49 @@ export function ActiveChatProvider({
   children: React.ReactNode;
 }) {
   const [activeChatId, setActiveChatIdState] = React.useState<string>("");
+  const [activeChatTitle, setActiveChatTitleState] = React.useState<string>("");
 
   React.useEffect(() => {
     try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) setActiveChatIdState(saved);
+      const savedId = localStorage.getItem(`${storageKey}:id`);
+      const savedTitle = localStorage.getItem(`${storageKey}:title`);
+
+      if (savedId) setActiveChatIdState(savedId);
+      if (savedTitle) setActiveChatTitleState(savedTitle);
     } catch {}
   }, [storageKey]);
 
   const setActiveChatId = React.useCallback(
     (id: string) => {
       setActiveChatIdState(id);
+
       try {
-        localStorage.setItem(storageKey, id);
+        localStorage.setItem(`${storageKey}:id`, id);
+      } catch {}
+    },
+    [storageKey],
+  );
+
+  const setActiveChatTitle = React.useCallback(
+    (title: string) => {
+      setActiveChatTitleState(title);
+
+      try {
+        localStorage.setItem(`${storageKey}:title`, title);
       } catch {}
     },
     [storageKey],
   );
 
   const value = React.useMemo(
-    () => ({ activeChatId, setActiveChatId }),
-    [activeChatId, setActiveChatId],
+    () => ({
+      activeChatId,
+      setActiveChatId,
+
+      activeChatTitle,
+      setActiveChatTitle,
+    }),
+    [activeChatId, setActiveChatId, activeChatTitle, setActiveChatTitle],
   );
 
   return (
@@ -51,12 +76,19 @@ export function ActiveChatProvider({
 
 export function useActiveChat() {
   const ctx = React.useContext(ActiveChatContext);
+
   const [fallbackActiveChatId, setFallbackActiveChatId] = React.useState("");
+
+  const [fallbackActiveChatTitle, setFallbackActiveChatTitle] =
+    React.useState("");
 
   if (ctx) return ctx;
 
   return {
     activeChatId: fallbackActiveChatId,
     setActiveChatId: setFallbackActiveChatId,
+
+    activeChatTitle: fallbackActiveChatTitle,
+    setActiveChatTitle: setFallbackActiveChatTitle,
   };
 }

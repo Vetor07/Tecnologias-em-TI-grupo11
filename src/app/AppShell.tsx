@@ -15,6 +15,7 @@ import {
   markAssistantError,
 } from "../lib/firebase/chats";
 import { triggerN8nSummarize } from "../lib/n8n";
+
 const SIDEBAR_WIDTH = 350;
 
 function ChatHeader({ title }: { title: string }) {
@@ -42,37 +43,21 @@ function ChatArea({
   draft: string;
   setDraft: (v: string) => void;
 }) {
-  const { activeChatId } = useActiveChat();
-  const [chatTitle, setChatTitle] = React.useState("");
-
-  React.useEffect(() => {
-    if (!activeChatId) {
-      setChatTitle("");
-      return;
-    }
-
-    const fetchChatTitle = async () => {
-      try {
-        const chatDoc = await fetch(`/api/chats/${activeChatId}`);
-        const data = await chatDoc.json();
-        setChatTitle(data.title || `Chat ${activeChatId.slice(-6)}`);
-      } catch (error) {
-        setChatTitle(`Chat ${activeChatId.slice(-6)}`);
-      }
-    };
-
-    fetchChatTitle();
-  }, [uid, activeChatId]);
+  const { activeChatId, activeChatTitle } = useActiveChat();
 
   React.useEffect(() => {
     setHasChat(false);
   }, [activeChatId, setHasChat]);
 
+  const headerTitle =
+    activeChatTitle?.trim() ||
+    (activeChatId ? `Chat ${activeChatId.slice(-6)}` : "Chat");
+
   return (
     <>
       <div className="flex h-full w-full flex-col">
         {/* Header fixo no topo */}
-        {activeChatId && <ChatHeader title={chatTitle} />}
+        {activeChatId && <ChatHeader title={headerTitle} />}
 
         <div className="flex-1 overflow-hidden pt-2">
           {activeChatId ? (
