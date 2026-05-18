@@ -21,6 +21,9 @@ import {
   type SidebarChat,
 } from "@/src/lib/firebase/sidebarChats";
 
+import { doc, onSnapshot } from "firebase/firestore";
+import { db } from "@/src/lib/firebase/clients";
+
 const THEME = {
   primary: "#06407a",
   secondary: "#93c5fd",
@@ -58,6 +61,21 @@ function subtitleFromChat(chat: SidebarChat) {
   return "New";
 }
 
+function initialsOf(first: string, last: string) {
+  const a = (first.trim()[0] || "").toUpperCase();
+  const b = (last.trim()[0] || "").toUpperCase();
+  return a + b || "SN";
+}
+
+type UserProfileDoc = {
+  profileCreated?: boolean;
+  profile?: {
+    firstName?: string;
+    lastName?: string;
+    interests?: string[];
+  };
+};
+
 export default function CopilotLikeLeftSidebar({
   fixed = true,
   width = 360,
@@ -75,6 +93,46 @@ export default function CopilotLikeLeftSidebar({
   const [showArchived, setShowArchived] = React.useState(false);
   const [recentChats, setRecentChats] = React.useState<SidebarChat[]>([]);
   const [confirm, setConfirm] = React.useState<ConfirmState>(null);
+
+  // Perfil do usuário vindo do Firestore
+  const [profileFirstName, setProfileFirstName] = React.useState<string>("");
+  const [profileLastName, setProfileLastName] = React.useState<string>("");
+
+  React.useEffect(() => {
+    // reset quando desloga
+    if (!user) {
+      setProfileFirstName("");
+      setProfileLastName("");
+      return;
+    }
+
+    // Escuta o doc do usuário: users/{uid}
+    const ref = doc(db, "users", user.uid);
+    const unsub = onSnapshot(
+      ref,
+      (snap) => {
+        if (!snap.exists()) {
+          setProfileFirstName("");
+          setProfileLastName("");
+          return;
+        }
+
+        const data = snap.data() as UserProfileDoc;
+        const first = (data?.profile?.firstName ?? "").toString();
+        const last = (data?.profile?.lastName ?? "").toString();
+
+        setProfileFirstName(first);
+        setProfileLastName(last);
+      },
+      (err) => {
+        console.error("Erro ao ler perfil do usuário:", err);
+        setProfileFirstName("");
+        setProfileLastName("");
+      },
+    );
+
+    return () => unsub();
+  }, [user]);
 
   React.useEffect(() => {
     if (!user) {
@@ -260,6 +318,33 @@ export default function CopilotLikeLeftSidebar({
 
     return undefined;
   }, [confirm, chatName, isPinned]);
+
+  const displayNameFromProfile = React.useMemo(() => {
+    const full = `${profileFirstName} ${profileLastName}`.trim();
+    if (full) return full;
+
+    // fallback: nome do auth do Firebase (se existir)
+    if (user?.displayName) return user.displayName;
+
+    // fallback final
+    return "Meu perfil";
+  }, [profileFirstName, profileLastName, user?.displayName]);
+
+  const initials = React.useMemo(() => {
+    const fromProfile = initialsOf(profileFirstName, profileLastName);
+    if (fromProfile !== "SN") return fromProfile;
+
+    // fallback: tentar pegar iniciais do displayName do auth
+    const dn = (user?.displayName ?? "").trim();
+    if (dn) {
+      const parts = dn.split(/\s+/).filter(Boolean);
+      const a = (parts[0]?.[0] ?? "").toUpperCase();
+      const b = (parts[1]?.[0] ?? "").toUpperCase();
+      return a + b || "SN";
+    }
+
+    return "SN";
+  }, [profileFirstName, profileLastName, user?.displayName]);
 
   return (
     <>
@@ -457,7 +542,7 @@ export default function CopilotLikeLeftSidebar({
                   className="text-xs font-bold"
                   style={{ color: THEME.primary }}
                 >
-                  BS
+                  {initials}
                 </span>
               </span>
 
@@ -466,7 +551,7 @@ export default function CopilotLikeLeftSidebar({
                   className="block truncate text-sm font-semibold"
                   style={{ color: THEME.text }}
                 >
-                  {user?.displayName ?? "BuenoSamu"}
+                  {displayNameFromProfile}
                 </span>
 
                 <span className="mt-0.5 block text-xs text-white/60">
