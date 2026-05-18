@@ -10,6 +10,8 @@ import FullButton from "../atoms/FullButton";
 import InputText from "../atoms/InputText";
 
 import { loginWithEmail, registerWithEmail } from "@/src/lib/firebase/auth";
+import { afterSuccessfulLogin } from "@/src/app/hooks/afterLogin";
+import { isFirestoreProfileCreated } from "@/src/app/utils/profileFirestore";
 
 type AuthMode = "login" | "register";
 
@@ -100,13 +102,23 @@ export default function ContainerAuth({
     try {
       setLoading(true);
 
-      if (mode === "login") {
-        await loginWithEmail(trimmedEmail, password);
+      const user =
+        mode === "login"
+          ? await loginWithEmail(trimmedEmail, password)
+          : await registerWithEmail({ email: trimmedEmail, password });
+
+      // Marca que já logou nesse device (para seu fluxo atual)
+      afterSuccessfulLogin();
+
+      // Decide rota com base no Firestore
+      const created = await isFirestoreProfileCreated(user.uid);
+
+      if (!created) {
+        router.push("/interests");
       } else {
-        await registerWithEmail({ email: trimmedEmail, password });
+        router.push("/");
       }
 
-      router.push("/");
       router.refresh();
     } catch (err: any) {
       console.error("Firebase auth error:", err);
